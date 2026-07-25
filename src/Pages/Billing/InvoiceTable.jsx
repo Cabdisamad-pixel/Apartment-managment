@@ -26,12 +26,14 @@ function InvoiceTable({ invoices, onMarkPaid, onDeleteInvoice }) {
           </thead>
 
           <tbody className="divide-y divide-slate-100">
-            {invoices.map((invoice) => (
-              <tr key={invoice.id} className="text-slate-700">
-                <td className="px-6 py-4 font-mono text-sm">{invoice.id}</td>
-                <td className="px-6 py-4 font-medium">{invoice.resident}</td>
-                <td className="px-6 py-4">{invoice.description}</td>
-                <td className="px-6 py-4">{invoice.dueDate}</td>
+            {invoices.map((invoice) => {
+              console.log('Rendering invoice:', invoice);
+              return (
+                <tr key={invoice.id} className="text-slate-700">
+                  <td className="px-6 py-4 font-mono text-sm">{invoice.billingId}</td>
+                  <td className="px-6 py-4 font-medium">{invoice.resident.name}</td>
+                  <td className="px-6 py-4">{invoice.description}</td>
+                  <td className="px-6 py-4">{invoice.dueDate}</td>
                 <td className="px-6 py-4 font-semibold">${invoice.amount.toLocaleString()}</td>
                 <td className="px-6 py-4">
                   <StatusBadge status={invoice.status} />
@@ -40,7 +42,7 @@ function InvoiceTable({ invoices, onMarkPaid, onDeleteInvoice }) {
                   <div className="flex justify-end gap-2">
                     {invoice.status !== 'Paid' && (
                       <button
-                        onClick={() => onMarkPaid(invoice.id)}
+                        onClick={() => onMarkPaid(invoice.billingId)}
                         className="rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-100"
                       >
                         Mark Paid
@@ -48,7 +50,7 @@ function InvoiceTable({ invoices, onMarkPaid, onDeleteInvoice }) {
                     )}
 
                     <button
-                      onClick={() => onDeleteInvoice(invoice.id)}
+                      onClick={() => onDeleteInvoice(invoice.billingId)}
                       className="rounded-lg bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-100"
                     >
                       Delete
@@ -56,7 +58,7 @@ function InvoiceTable({ invoices, onMarkPaid, onDeleteInvoice }) {
                   </div>
                 </td>
               </tr>
-            ))}
+            )})}
           </tbody>
         </table>
       </div>
@@ -66,8 +68,8 @@ function InvoiceTable({ invoices, onMarkPaid, onDeleteInvoice }) {
           <div key={invoice.id} className="space-y-3 p-5">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="font-mono text-sm text-slate-500">{invoice.id}</p>
-                <h3 className="font-bold text-slate-900">{invoice.resident}</h3>
+                <p className="font-mono text-sm text-slate-500">{invoice.billingId}</p>
+                <h3 className="font-bold text-slate-900">{invoice.resident.name}</h3>
               </div>
               <StatusBadge status={invoice.status} />
             </div>
