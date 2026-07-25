@@ -1,9 +1,12 @@
 import { createBrowserRouter, RouterProvider } from "react-router";
+import { useState, useEffect } from "react";
 import Layout from "./components/Layout/Layout";
-import Resident from "./Pages/Resident";
 import Billing from "./Pages/Billing/Billing";
-import Apartment from "./Pages/ApartmentPage";
-import Services from "./Pages/services/Services";
+// import Services from "./Pages/services/Services";
+import LoginPage from "./Pages/LoginPage";
+import Apartment from "./Pages/apartments/apartments/Apartments";
+import Resident from "./Pages/Residents/Resident (1)";
+import ServiceRequests from "./Pages/service-requests/ServiceRequests";
 const router = createBrowserRouter([
   {
     element: <Layout />,
@@ -11,6 +14,10 @@ const router = createBrowserRouter([
       {
         path: "/",
         element: <div>Home</div>
+      },
+      {
+        path: "/login",
+        element:<LoginPage/>
       },
       {
         path: "/dashboard",
@@ -22,7 +29,7 @@ const router = createBrowserRouter([
       },
       {
         path: "/residents",
-        element: <Resident />
+        element:<Resident/>
       },
       {
         path: "/billing",
@@ -30,7 +37,7 @@ const router = createBrowserRouter([
       },
       {
         path: "/services",
-        element: <Services />
+        element: <ServiceRequests />
       },
       {
         path: "*",
@@ -40,7 +47,11 @@ const router = createBrowserRouter([
   }
 ])
 
+
+
 const App = () => {
+
+
 
 
   return (

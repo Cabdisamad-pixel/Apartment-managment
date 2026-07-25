@@ -1,23 +1,27 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  getResidents,
+  createResident,
+  updateResident,
+  deleteResident,
+} from "./api/residentsApi";
 
-const initialResidents = [
-  { id: 1, name: "John Doe", email: "john@example.com", phone: "555-0101", unit: "Unit 101", moveIn: "01/15/2023", status: "Active" },
-  { id: 2, name: "Jane Smith", email: "jane@example.com", phone: "555-0102", unit: "Unit 102", moveIn: "03/20/2023", status: "Active" },
-  { id: 3, name: "Mike Johnson", email: "mike@example.com", phone: "555-0103", unit: "Unit 104", moveIn: "11/05/2022", status: "Active" },
-  { id: 4, name: "Emily Davis", email: "emily@example.com", phone: "555-0104", unit: "Unit 105", moveIn: "06/10/2023", status: "Active" },
-];
-
-const emptyForm = { name: "", email: "", phone: "", unit: "", moveIn: "", status: "Active" };
+const emptyForm = { name: "", contact: "", unitId: "", moveInDate: "", status: "Active" };
 
 function todayFormatted() {
   const d = new Date();
   const mm = String(d.getMonth() + 1).padStart(2, "0");
   const dd = String(d.getDate()).padStart(2, "0");
-  return `${mm}/${dd}/${d.getFullYear()}`;
+  return `${d.getFullYear()}-${mm}-${dd}`; // yyyy-MM-dd — sida caadiga ah loo diro backend (LocalDate)
 }
 
 function initials(name) {
-  return name.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
+  return (name || "")
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join("");
 }
 
 function SearchIcon() {
@@ -28,18 +32,11 @@ function SearchIcon() {
     </svg>
   );
 }
-function MailIcon() {
+function ContactIcon() {
   return (
     <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M22 6c0-1.1-.9-2-2-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6Z"></path>
       <path d="m22 6-10 7L2 6"></path>
-    </svg>
-  );
-}
-function PhoneIcon() {
-  return (
-    <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"></path>
     </svg>
   );
 }
@@ -87,13 +84,21 @@ function CloseIcon() {
     </svg>
   );
 }
+function SpinnerIcon() {
+  return (
+    <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
+      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+    </svg>
+  );
+}
 
 const inputClass =
   "w-full rounded-lg border border-gray-200 px-3.5 py-2.5 text-sm text-gray-900 placeholder-gray-400 outline-none focus:border-gray-900";
 const inputErrorClass =
   "w-full rounded-lg border border-red-400 px-3.5 py-2.5 text-sm text-gray-900 placeholder-gray-400 outline-none focus:border-red-500";
 
-function ResidentModal({ mode, initial, onCancel, onSubmit }) {
+function ResidentModal({ mode, initial, isSubmitting, submitError, onCancel, onSubmit }) {
   const [form, setForm] = useState(initial);
   const [errors, setErrors] = useState({});
   const isAdd = mode === "add";
@@ -106,9 +111,8 @@ function ResidentModal({ mode, initial, onCancel, onSubmit }) {
   function validate() {
     const next = {};
     if (!form.name.trim()) next.name = "Full name is required";
-    if (!form.email.trim()) next.email = "Email is required";
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) next.email = "Enter a valid email";
-    if (!form.phone.trim()) next.phone = "Phone is required";
+    if (!form.contact.trim()) next.contact = "Contact (email or phone) is required";
+    if (!form.unitId || Number.isNaN(Number(form.unitId))) next.unitId = "Unit ID must be a number";
     setErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -121,7 +125,7 @@ function ResidentModal({ mode, initial, onCancel, onSubmit }) {
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-6"
-      onMouseDown={(e) => e.target === e.currentTarget && onCancel()}
+      onMouseDown={(e) => e.target === e.currentTarget && !isSubmitting && onCancel()}
     >
       <div className="w-full max-w-lg rounded-2xl bg-white p-8 shadow-2xl">
         <div className="mb-6 flex items-start justify-between">
@@ -130,12 +134,19 @@ function ResidentModal({ mode, initial, onCancel, onSubmit }) {
           </h2>
           <button
             onClick={onCancel}
-            className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700"
+            disabled={isSubmitting}
+            className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700 disabled:opacity-40"
             aria-label="Close"
           >
             <CloseIcon />
           </button>
         </div>
+
+        {submitError && (
+          <div className="mb-5 rounded-lg border border-rose-100 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700">
+            {submitError}
+          </div>
+        )}
 
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <div className="sm:col-span-2">
@@ -150,38 +161,37 @@ function ResidentModal({ mode, initial, onCancel, onSubmit }) {
             {errors.name && <span className="mt-1 block text-xs text-red-500">{errors.name}</span>}
           </div>
 
-          <div>
-            <label className="mb-1.5 block text-sm font-semibold text-gray-900">Email</label>
+          <div className="sm:col-span-2">
+            <label className="mb-1.5 block text-sm font-semibold text-gray-900">Contact</label>
             <input
-              type="email"
-              placeholder="john@example.com"
-              value={form.email}
-              className={errors.email ? inputErrorClass : inputClass}
-              onChange={(e) => update("email", e.target.value)}
+              type="text"
+              placeholder="Email or phone number"
+              value={form.contact}
+              className={errors.contact ? inputErrorClass : inputClass}
+              onChange={(e) => update("contact", e.target.value)}
             />
-            {errors.email && <span className="mt-1 block text-xs text-red-500">{errors.email}</span>}
+            {errors.contact && <span className="mt-1 block text-xs text-red-500">{errors.contact}</span>}
           </div>
 
           <div>
-            <label className="mb-1.5 block text-sm font-semibold text-gray-900">Phone</label>
+            <label className="mb-1.5 block text-sm font-semibold text-gray-900">Unit ID</label>
             <input
-              type="text"
-              placeholder="555-0100"
-              value={form.phone}
-              className={errors.phone ? inputErrorClass : inputClass}
-              onChange={(e) => update("phone", e.target.value)}
+              type="number"
+              placeholder="e.g. 101"
+              value={form.unitId}
+              className={errors.unitId ? inputErrorClass : inputClass}
+              onChange={(e) => update("unitId", e.target.value)}
             />
-            {errors.phone && <span className="mt-1 block text-xs text-red-500">{errors.phone}</span>}
+            {errors.unitId && <span className="mt-1 block text-xs text-red-500">{errors.unitId}</span>}
           </div>
 
           <div>
             <label className="mb-1.5 block text-sm font-semibold text-gray-900">Move In Date</label>
             <input
-              type="text"
-              placeholder="MM/DD/YYYY"
-              value={form.moveIn}
+              type="date"
+              value={form.moveInDate}
               className={inputClass}
-              onChange={(e) => update("moveIn", e.target.value)}
+              onChange={(e) => update("moveInDate", e.target.value)}
             />
           </div>
 
@@ -200,15 +210,18 @@ function ResidentModal({ mode, initial, onCancel, onSubmit }) {
 
         <div className="mt-7 flex justify-end gap-3">
           <button
-            className="rounded-lg px-4 py-2.5 text-sm font-semibold text-gray-900 hover:bg-gray-100"
+            className="rounded-lg px-4 py-2.5 text-sm font-semibold text-gray-900 hover:bg-gray-100 disabled:opacity-40"
             onClick={onCancel}
+            disabled={isSubmitting}
           >
             Cancel
           </button>
           <button
-            className="rounded-lg bg-gray-900 px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90"
+            className="flex items-center gap-2 rounded-lg bg-gray-900 px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-60"
             onClick={handleSubmit}
+            disabled={isSubmitting}
           >
+            {isSubmitting && <SpinnerIcon />}
             {isAdd ? "Add Resident" : "Save Changes"}
           </button>
         </div>
@@ -218,71 +231,110 @@ function ResidentModal({ mode, initial, onCancel, onSubmit }) {
 }
 
 export default function Resident() {
-  const [residents, setResidents] = useState(initialResidents);
+  const [residents, setResidents] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isError, setIsError] = useState(false);
+  const [error, setError] = useState(null);
+
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("Active");
-  const [modal, setModal] = useState(null);
 
-  const filtered = useMemo(() => {
-    return residents.filter((r) => {
-      const matchesQuery =
-        r.name.toLowerCase().includes(query.toLowerCase()) ||
-        r.email.toLowerCase().includes(query.toLowerCase());
-      const matchesStatus = statusFilter === "All" || r.status === statusFilter;
-      return matchesQuery && matchesStatus;
-    });
-  }, [residents, query, statusFilter]);
+  const [modal, setModal] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState(null);
+
+  const [deletingId, setDeletingId] = useState(null);
+
+  // READ — fetch function la dib-u-isticmaali karo (refetch kadib create/update/delete)
+  const fetchResidents = useCallback(async () => {
+    setIsLoading(true);
+    setIsError(false);
+    setError(null);
+    try {
+      const data = await getResidents();
+      console.log("Fetched residents:", data);
+      setResidents(data);
+    } catch (err) {
+      setIsError(true);
+      setError(err);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchResidents();
+  }, [fetchResidents]);
+
+  // const filtered = useMemo(() => {
+  //   return residents.filter((r) => {
+  //     const matchesQuery =
+  //       (r.name || "").toLowerCase().includes(query.toLowerCase()) ||
+  //       (r.contact || "").toLowerCase().includes(query.toLowerCase());
+  //     const matchesStatus = statusFilter === "All" || r.status === statusFilter;
+  //     return matchesQuery && matchesStatus;
+  //   });
+  // }, [residents, query, statusFilter]);
 
   function openAdd() {
-    setModal({ mode: "add", initial: { ...emptyForm, moveIn: todayFormatted() } });
+    setSubmitError(null);
+    setModal({ mode: "add", initial: { ...emptyForm, moveInDate: todayFormatted() } });
   }
 
   function openEdit(resident) {
+    setSubmitError(null);
     setModal({
       mode: "edit",
       resident,
       initial: {
         name: resident.name,
-        email: resident.email,
-        phone: resident.phone,
-        moveIn: resident.moveIn,
+        contact: resident.contact,
+        unitId: resident.unitId ?? "",
+        moveInDate: resident.moveInDate || "",
         status: resident.status,
       },
     });
   }
 
   function closeModal() {
+    if (isSubmitting) return;
     setModal(null);
   }
 
-  function handleSubmit(form) {
-    if (modal.mode === "add") {
-      setResidents((prev) => [
-        ...prev,
-        {
-          id: Date.now(),
-          name: form.name,
-          email: form.email,
-          phone: form.phone,
-          unit: form.unit || "Unassigned",
-          moveIn: form.moveIn || todayFormatted(),
-          status: form.status,
-        },
-      ]);
-    } else {
-      setResidents((prev) =>
-        prev.map((r) =>
-          r.id === modal.resident.id
-            ? { ...r, name: form.name, email: form.email, phone: form.phone, moveIn: form.moveIn, status: form.status }
-            : r
-        )
+  // CREATE / UPDATE
+  async function handleSubmit(form) {
+    setIsSubmitting(true);
+    setSubmitError(null);
+    try {
+      if (modal.mode === "add") {
+        await createResident(form);
+      } else {
+        await updateResident(modal.resident.id, form);
+      }
+      setModal(null);
+      await fetchResidents(); // refetch — si loo hubo table-ku uu tusayo xogta ugu dambeysay
+    } catch (err) {
+      setSubmitError(
+        err?.response?.data?.message || "Something went wrong. Please try again."
       );
+    } finally {
+      setIsSubmitting(false);
     }
-    closeModal();
   }
 
-  function handleDelete(id) {
-    setResidents((prev) => prev.filter((r) => r.id !== id));
+  // DELETE
+  async function handleDelete(id) {
+    setDeletingId(id);
+    setIsError(false);
+    try {
+      await deleteResident(id);
+      await fetchResidents();
+    } catch (err) {
+      setIsError(true);
+      setError(err);
+    } finally {
+      setDeletingId(null);
+    }
   }
 
   return (
@@ -300,6 +352,18 @@ export default function Resident() {
         </button>
       </div>
 
+      {isError && (
+        <div className="mb-4 rounded-lg border border-rose-100 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          Khalad ayaa dhacay: {error?.response?.data?.message || error?.message || "Server error"}
+          <button
+            className="ml-3 font-semibold underline underline-offset-2"
+            onClick={fetchResidents}
+          >
+            Isku day mar kale
+          </button>
+        </div>
+      )}
+
       <div className="rounded-2xl border border-gray-200 bg-white">
         <div className="flex flex-wrap items-center justify-between gap-3 p-5">
           <div className="relative w-full max-w-sm">
@@ -308,7 +372,7 @@ export default function Resident() {
             </span>
             <input
               type="text"
-              placeholder="Search name or email..."
+              placeholder="Search name or contact..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               className="w-full rounded-lg border border-gray-200 bg-gray-50 py-2.5 pl-10 pr-3.5 text-sm outline-none focus:border-gray-900 focus:bg-white"
@@ -335,70 +399,80 @@ export default function Resident() {
             </tr>
           </thead>
           <tbody>
-            {filtered.map((r) => (
-              <tr key={r.id} className="border-t border-gray-200 hover:bg-gray-50">
-                <td className="px-6 py-4">
-                  <div className="flex items-center gap-3 font-semibold text-gray-900">
-                    <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-violet-100 text-sm font-bold text-violet-600">
-                      {initials(r.name)}
-                    </div>
-                    {r.name}
-                  </div>
-                </td>
-                <td className="px-6 py-4">
-                  <div className="flex items-center gap-1.5 text-gray-700">
-                    <MailIcon /> {r.email}
-                  </div>
-                  <div className="mt-1 flex items-center gap-1.5 text-gray-400">
-                    <PhoneIcon /> {r.phone}
-                  </div>
-                </td>
-                <td className="px-6 py-4 text-gray-700">{r.unit}</td>
-                <td className="px-6 py-4 text-gray-700">{r.moveIn}</td>
-                <td className="px-6 py-4">
-                  <span
-                    className={
-                      "inline-block rounded-full px-3 py-1 text-xs font-bold " +
-                      (r.status === "Active"
-                        ? "bg-green-50 text-green-600"
-                        : "bg-red-50 text-red-500")
-                    }
-                  >
-                    {r.status}
-                  </span>
-                </td>
-                <td className="px-6 py-4">
-                  <div className="flex gap-2">
-                    <button
-                      className="rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-900"
-                      title="Edit"
-                      onClick={() => openEdit(r)}
-                    >
-                      <EditIcon />
-                    </button>
-                    <button
-                      className="rounded-lg p-2 text-gray-400 hover:bg-red-50 hover:text-red-500"
-                      title="Delete"
-                      onClick={() => handleDelete(r.id)}
-                    >
-                      <TrashIcon />
-                    </button>
+            {isLoading ? (
+              <tr>
+                <td colSpan={6} className="px-6 py-14 text-center text-gray-500">
+                  <div className="flex items-center justify-center gap-2">
+                    <SpinnerIcon /> Loading residents...
                   </div>
                 </td>
               </tr>
-            ))}
+            ) : (
+              residents.map((r) => (
+                <tr key={r.id} className="border-t border-gray-200 hover:bg-gray-50">
+                  <td className="px-6 py-4">
+                    <div className="flex items-center gap-3 font-semibold text-gray-900">
+                      <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-violet-100 text-sm font-bold text-violet-600">
+                        {initials(r.name)}
+                      </div>
+                      {r.name}
+                    </div>
+                  </td>
+                  <td className="px-6 py-4">
+                    <div className="flex items-center gap-1.5 text-gray-700">
+                      <ContactIcon /> {r.contact}
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 text-gray-700">Unit {r.unit.unit}</td>
+                  <td className="px-6 py-4 text-gray-700">{r.moveInDate}</td>
+                  <td className="px-6 py-4">
+                    <span
+                      className={
+                        "inline-block rounded-full px-3 py-1 text-xs font-bold " +
+                        (r.status === "Active"
+                          ? "bg-green-50 text-green-600"
+                          : "bg-red-50 text-red-500")
+                      }
+                    >
+                      {r.status}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4">
+                    <div className="flex gap-2">
+                      <button
+                        className="rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-900"
+                        title="Edit"
+                        onClick={() => openEdit(r)}
+                      >
+                        <EditIcon />
+                      </button>
+                      <button
+                        className="rounded-lg p-2 text-gray-400 hover:bg-red-50 hover:text-red-500 disabled:opacity-40"
+                        title="Delete"
+                        onClick={() => handleDelete(r.id)}
+                        disabled={deletingId === r.id}
+                      >
+                        {deletingId === r.id ? <SpinnerIcon /> : <TrashIcon />}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
 
-        {filtered.length === 0 && (
+        {/* {!isLoading && filtered.length === 0 && (
           <div className="p-14 text-center text-gray-500">No residents match your search.</div>
-        )}
+        )} */}
       </div>
 
       {modal && (
         <ResidentModal
           mode={modal.mode}
           initial={modal.initial}
+          isSubmitting={isSubmitting}
+          submitError={submitError}
           onCancel={closeModal}
           onSubmit={handleSubmit}
         />
