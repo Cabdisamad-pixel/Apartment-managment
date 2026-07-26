@@ -7,6 +7,7 @@ import LoginPage from "./Pages/LoginPage";
 import Apartment from "./Pages/apartments/apartments/Apartments";
 import Resident from "./Pages/Residents/Resident (1)";
 import ServiceRequests from "./Pages/service-requests/ServiceRequests";
+import Dashboard from "./Pages/Dashboard/Dashboard";
 const router = createBrowserRouter([
   {
     element: <Layout />,
@@ -21,7 +22,7 @@ const router = createBrowserRouter([
       },
       {
         path: "/dashboard",
-        element: <div>Dashboard</div>
+        element: <Dashboard />
       },
       {
         path:'/apartments',

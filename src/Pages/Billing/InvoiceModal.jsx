@@ -4,7 +4,7 @@ function InvoiceModal({ onClose, onCreateInvoice }) {
   const [resident, setResident] = useState('');
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
-  const [dueDate, setDueDate] = useState('2026-07-10');
+  const [dueDate, setDueDate] = useState('');
 
   function handleSubmit(event) {
     event.preventDefault();
@@ -24,7 +24,7 @@ function InvoiceModal({ onClose, onCreateInvoice }) {
     setResident('');
     setDescription('');
     setAmount('');
-    setDueDate('2026-07-10');
+    setDueDate('');
   }
 
   return (
@@ -39,12 +39,12 @@ function InvoiceModal({ onClose, onCreateInvoice }) {
 
         <form onSubmit={handleSubmit} className="space-y-5 p-6">
           <div>
-            <label className="mb-2 block text-lg font-medium text-slate-600">Resident Name</label>
+            <label className="mb-2 block text-lg font-medium text-slate-600">Resident ID</label>
             <input
-              type="text"
+              type="number"
               value={resident}
               onChange={(event) => setResident(event.target.value)}
-              placeholder="e.g. John Doe"
+              placeholder="e.g. 12345"
               className="w-full rounded-2xl border border-slate-300 px-5 py-4 text-lg outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
             />
           </div>
