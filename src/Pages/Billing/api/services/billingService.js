@@ -1,40 +1,33 @@
-// import axiosInstance from '../axiosInstance';
+import axiosInstance from '../../../../API/axiosInstance';
 
-import axios from "axios";
-
-// const BASE_PATH = '/billings';
-
-
-const BASE_URL = "http://localhost:8080/api/billings";
-
-// READ — soo qaad dhammaan invoice-yada (GET https://localhost:8080/apartment/api/billing)
+// READ — soo qaad dhammaan invoice-yada
 export async function getInvoices() {
-  const response = await axios.get(BASE_URL);
+  const response = await axiosInstance.get('/billings');
   return response.data;
 }
 
-// READ — soo qaad hal invoice oo id gaar ah leh (GET .../billing/:id)
+// READ — soo qaad hal invoice oo id gaar ah leh
 export async function getInvoiceById(id) {
-  const response = await axios.get(`${BASE_URL}/${id}`);
+  const response = await axiosInstance.get(`/billings/${id}`);
   return response.data;
 }
 
-// CREATE — samee invoice cusub (POST .../billing)
+// CREATE — samee invoice cusub
 export async function createInvoice(invoiceData) {
-  const response = await axios.post(BASE_URL, invoiceData);
+  const response = await axiosInstance.post('/billings', invoiceData);
   return response.data;
 }
 
-// UPDATE — cusboonaysii invoice jira (PUT .../billing/:id)
+// UPDATE — cusboonaysii invoice jira
 // Waxaa loo isticmaalaa sidoo kale marka "Mark as Paid" la riixo (status = 'Paid')
 export async function updateInvoice(id, updatedFields) {
-  const response = await axios.put(`${BASE_URL}/${id}`, updatedFields);
+  const response = await axiosInstance.put(`/billings/${id}`, updatedFields);
   return response.data;
 }
 
-// DELETE — tirtir invoice (DELETE .../billing/:id)
+// DELETE — tirtir invoice
 export async function deleteInvoice(id) {
-  const response = await axios.delete(`${BASE_URL}/${id}`);
+  const response = await axiosInstance.delete(`/billings/${id}`);
   return response.data;
 }
 

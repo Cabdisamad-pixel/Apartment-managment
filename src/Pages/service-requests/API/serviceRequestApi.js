@@ -1,11 +1,9 @@
-import axios from "axios";
-
-const BASE_URL = "http://localhost:8080/api/services";
+import axiosInstance from "../../../API/axiosInstance";
 
 // GET all service requests
 const getServiceRequests = async () => {
     try {
-        const response = await axios.get(BASE_URL);
+        const response = await axiosInstance.get("/services");
         return response.data;
     } catch (error) {
         console.error("Error fetching service requests:", error);
@@ -16,7 +14,7 @@ const getServiceRequests = async () => {
 // GET single service request by id
 const getServiceRequestById = async (id) => {
     try {
-        const response = await axios.get(`${BASE_URL}/${id}`);
+        const response = await axiosInstance.get(`/services/${id}`);
         return response.data;
     } catch (error) {
         console.error(`Error fetching service request ${id}:`, error);
@@ -27,7 +25,7 @@ const getServiceRequestById = async (id) => {
 // POST create service request
 const createServiceRequest = async (requestData) => {
     try {
-        const response = await axios.post(BASE_URL, requestData);
+        const response = await axiosInstance.post("/services", requestData);
         return response.data;
     } catch (error) {
         console.error("Error creating service request:", error);
@@ -37,7 +35,7 @@ const createServiceRequest = async (requestData) => {
 // PUT update service request
 const updateServiceRequest = async (id, requestData) => {
     try {
-        const response = await axios.put(`${BASE_URL}/${id}`, requestData);
+        const response = await axiosInstance.put(`/services/${id}`, requestData);
         return response.data;
     } catch (error) {
         console.error("Error updating service request:", error);
@@ -48,7 +46,7 @@ const updateServiceRequest = async (id, requestData) => {
 // DELETE service request
 const deleteServiceRequest = async (id) => {
     try {
-        const response = await axios.delete(`${BASE_URL}/${id}`);
+        const response = await axiosInstance.delete(`/services/${id}`);
         return response.data;
     } catch (error) {
         console.error(`Error deleting service request ${id}:`, error);

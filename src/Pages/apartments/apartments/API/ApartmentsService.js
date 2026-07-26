@@ -1,11 +1,9 @@
-import axios from "axios";
-
-const BASE_URL = "http://localhost:8080/api/apartments";
+import axiosInstance from "../../../../API/axiosInstance";
 
 // GET - soo qaad dhammaan apartments-ka
 const GetApartments = async () => {
     try {
-        const response = await axios.get(BASE_URL);
+        const response = await axiosInstance.get("/apartments");
 
         console.log("Fetched apartments:", response.data);
         return response.data;
@@ -18,7 +16,7 @@ const GetApartments = async () => {
 // GET - soo qaad hal apartment (id ahaan)
 const GetApartmentById = async (id) => {
     try {
-        const response = await axios.get(`${BASE_URL}/${id}`);
+        const response = await axiosInstance.get(`/apartments/${id}`);
 
         console.log("Fetched apartment:", response.data);
         return response.data;
@@ -32,7 +30,7 @@ const GetApartmentById = async (id) => {
 // apartmentData: { unit, floorId, type, status, rent }
 const CreateApartment = async (apartmentData) => {
     try {
-        const response = await axios.post(BASE_URL, apartmentData);
+        const response = await axiosInstance.post("/apartments", apartmentData);
 
         console.log("Created apartment:", response.data);
         return response.data;
@@ -45,7 +43,7 @@ const CreateApartment = async (apartmentData) => {
 // PUT - update apartment jira (id ahaan)
 const UpdateApartment = async (id, apartmentData) => {
     try {
-        const response = await axios.put(`${BASE_URL}/${id}`, apartmentData);
+        const response = await axiosInstance.put(`/apartments/${id}`, apartmentData);
 
         console.log("Updated apartment:", response.data);
         return response.data;
@@ -58,7 +56,7 @@ const UpdateApartment = async (id, apartmentData) => {
 // DELETE - tirtir apartment (id ahaan)
 const DeleteApartment = async (id) => {
     try {
-        const response = await axios.delete(`${BASE_URL}/${id}`);
+        const response = await axiosInstance.delete(`/apartments/${id}`);
 
         console.log("Deleted apartment with id:", id);
         return response.data;
