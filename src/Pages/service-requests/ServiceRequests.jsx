@@ -130,10 +130,11 @@ function ServiceRequests() {
 };
 
   const handleEditClick = (request) => {
+    console.log("Editing request:", request);
     setEditingRequest(request);
-    setTitle(request.title);
+    setTitle(request.issueTitile);
     setDescription(request.description);
-    setUnit(parseInt(request.unit.unitId));
+    setUnit(parseInt(request.unit.id));
     console.log(request.unit)
     console.log(typeof(request.unit))
     setCategory(request.category);

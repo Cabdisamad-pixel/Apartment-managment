@@ -1,6 +1,4 @@
-import axios from "axios";
-
-const BASE_URL = "http://localhost:8080/api/residents";
+import axiosInstance from "../../../API/axiosInstance";
 
 /**
  * Muhiim: Backend-ka field-ka "contact" waa string keliya
@@ -12,7 +10,7 @@ const BASE_URL = "http://localhost:8080/api/residents";
 // GET all residents
 const getResidents = async () => {
     try {
-        const response = await axios.get(BASE_URL);
+        const response = await axiosInstance.get("/residents");
         return response.data;
     } catch (error) {
         console.error("Error fetching residents:", error);
@@ -23,7 +21,7 @@ const getResidents = async () => {
 // GET single resident by id
 const getResidentById = async (id) => {
     try {
-        const response = await axios.get(`${BASE_URL}/${id}`);
+        const response = await axiosInstance.get(`/residents/${id}`);
         return response.data;
     } catch (error) {
         console.error(`Error fetching resident ${id}:`, error);
@@ -42,7 +40,7 @@ const createResident = async (residentData) => {
             status: residentData.status,
         };
 
-        const response = await axios.post(BASE_URL, payload);
+        const response = await axiosInstance.post("/residents", payload);
         return response.data;
     } catch (error) {
         console.error("Error creating resident:", error);
@@ -61,7 +59,7 @@ const updateResident = async (id, residentData) => {
             status: residentData.status,
         };
 
-        const response = await axios.put(`${BASE_URL}/${id}`, payload);
+        const response = await axiosInstance.put(`/residents/${id}`, payload);
         return response.data;
     } catch (error) {
         console.error(`Error updating resident ${id}:`, error);
@@ -72,7 +70,7 @@ const updateResident = async (id, residentData) => {
 // DELETE resident
 const deleteResident = async (id) => {
     try {
-        const response = await axios.delete(`${BASE_URL}/${id}`);
+        const response = await axiosInstance.delete(`/residents/${id}`);
         return response.data;
     } catch (error) {
         console.error(`Error deleting resident ${id}:`, error);

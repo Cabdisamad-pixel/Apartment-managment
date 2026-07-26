@@ -9,8 +9,6 @@ function Sidebar() {
     { name: 'Residents', icon: '👥' },
     { name: 'Services', icon: '🔧' },
     { name: 'Billing', icon: '💳' },
-    { name: 'Reports', icon: '📄' },
-    { name: 'Settings', icon: '⚙' },
   ];
 
   return (
@@ -22,7 +20,7 @@ function Sidebar() {
         <h1 className="text-lg font-bold text-white">ABMS Enterprise</h1>
       </div>
 
-      <nav className="flex gap-2 overflow-x-auto px-3 py-4 md:block md:space-y-2 md:overflow-visible">
+      <nav className="flex gap-2 overflow-x-auto px-3 mb-7 py-4 md:block md:space-y-2 md:overflow-visible">
         {menuItems.map((item) => {
           const active = item.name === 'Billing';
 
@@ -44,7 +42,7 @@ function Sidebar() {
         })}
       </nav>
 
-      <div className="mt-auto hidden border-t border-slate-800 px-5 py-5 md:block">
+      <div className="hidden border-t border-slate-800 px-5 py-5 md:block">
         <button className="flex items-center gap-3 text-slate-400">
           <span>☰</span>
           <span>Collapse Menu</span>

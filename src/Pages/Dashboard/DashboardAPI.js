@@ -1,21 +1,18 @@
-// import axiosInstance from '../axiosInstance';
-import axios from 'axios';
+import axiosInstance from '../../API/axiosInstance';
 
-const BASE_URL = 'http://localhost:8080/api';
-
-// READ — soo qaad dhammaan billings (GET https://localhost:8080/apartment/api/b
+// READ — soo qaad dhammaan billings
 export async function getAllBillings() {
-  const response = await axios.get(`${BASE_URL}/billings`);
+  const response = await axiosInstance.get('/billings');
   return response.data;
 }
 
 export async function getAllApartments() {
-  const response = await axios.get(`${BASE_URL}/apartments`);
+  const response = await axiosInstance.get('/apartments');
   return response.data;
 }
 
 export async function getAllServices() {
-  const response = await axios.get(`${BASE_URL}/services`);
+  const response = await axiosInstance.get('/services');
   return response.data;
 }
 
